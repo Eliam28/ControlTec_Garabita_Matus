@@ -21,6 +21,10 @@ abstract final class ApiRoutes {
       '/reports/visits/$visitId/stations/$stationId';
   static String completeReport(String visitId) =>
       '/reports/visits/$visitId/complete';
+  // Reportes ya realizados.
+  static const reports = '/reports';
+  static String reportPdf(String reportId) =>
+      '/reports/${Uri.encodeComponent(reportId)}/pdf';
   static String reportPayment(String visitId) =>
       '/reports/visits/$visitId/payment';
 }

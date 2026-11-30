@@ -24,6 +24,9 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
+
+  /// Veces que se ha entrado a Reportes: cada una refresca los de hoy.
+  int _reportVisits = 0;
   ProfileController? _profile;
   final List<Widget?> _pages = [null, null, null];
 
@@ -31,7 +34,7 @@ class _MainShellState extends State<MainShell> {
     if (widget.authentication.isSigningOut || index == _index) return;
     setState(() {
       _index = index;
-      if (index == 1) _pages[1] ??= const ReportsScreen();
+      if (index == 1) _reportVisits++;
       if (index == 2 && _pages[2] == null) {
         _profile = ProfileController(
           authentication: widget.authentication,
@@ -62,6 +65,13 @@ class _MainShellState extends State<MainShell> {
       reportService: widget.dependencies.reportService,
       technicianName: session.technician.name,
     );
+    if (_reportVisits > 0) {
+      _pages[1] = ReportsScreen(
+        key: const ValueKey('reports'),
+        service: widget.dependencies.reportService,
+        visits: _reportVisits,
+      );
+    }
     return PopScope(
       canPop: !widget.authentication.isSigningOut,
       child: Scaffold(

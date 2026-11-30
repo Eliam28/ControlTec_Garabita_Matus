@@ -8,6 +8,7 @@ import 'package:http_parser/http_parser.dart';
 import '../../base/custom_exception.dart';
 import '../../models/report_context.dart';
 import '../../models/report_product.dart';
+import '../../models/report_summary.dart';
 import '../../models/technician.dart';
 import '../../models/report_evidence.dart';
 import '../api_routes.dart';
@@ -152,6 +153,39 @@ class ReportService {
     return _send(request);
   }
 
+  /// Reportes ya realizados, del más reciente al más antiguo. [search] busca
+  /// por folio o cliente; [day] deja solo los de esa fecha de servicio.
+  Future<ReportPage> list({
+    String search = '',
+    DateTime? day,
+    int page = 1,
+  }) async {
+    final date = day?.toIso8601String().substring(0, 10);
+    final uri = _uri(ApiRoutes.reports).replace(
+      queryParameters: {
+        if (search.isNotEmpty) 'search': search,
+        'from': ?date,
+        'to': ?date,
+        'page': '$page',
+      },
+    );
+    final body = await _send(http.Request('GET', uri), failure: listError);
+    return ReportPage.fromJson(jsonDecode(body) as Map<String, dynamic>);
+  }
+
+  /// El PDF oficial archivado de un reporte.
+  Future<Uint8List> pdf(String reportId) async {
+    final response = await _response(
+      http.Request('GET', _uri(ApiRoutes.reportPdf(reportId))),
+      failure: pdfError,
+      accept: 'application/pdf',
+    );
+    return response.bodyBytes;
+  }
+
+  static const listError = 'No se pudieron cargar los reportes';
+  static const pdfError = 'No se pudo abrir el PDF del reporte';
+
   Uri _uri(String path) =>
       Uri.parse('${baseUrl.replaceFirst(RegExp(r'/+$'), '')}$path');
 
@@ -165,13 +199,23 @@ class ReportService {
 
   /// Manda la petición con el token y convierte cualquier fallo
   /// en un mensaje que se puede enseñar al técnico.
-  Future<String> _send(http.BaseRequest request) async {
+  Future<String> _send(
+    http.BaseRequest request, {
+    String failure = 'No se pudo guardar. Intenta de nuevo',
+  }) async =>
+      utf8.decode((await _response(request, failure: failure)).bodyBytes);
+
+  Future<http.Response> _response(
+    http.BaseRequest request, {
+    required String failure,
+    String accept = 'application/json',
+  }) async {
     final tokens = await tokenStore.read();
     if (tokens == null) {
       throw const CustomException(message: AuthMessages.expiredSession);
     }
     request.headers['Authorization'] = 'Bearer ${tokens.accessToken}';
-    request.headers['Accept'] = 'application/json';
+    request.headers['Accept'] = accept;
 
     final http.Response response;
     try {
@@ -183,17 +227,16 @@ class ReportService {
       throw const CustomException(message: AuthMessages.connection);
     }
 
-    final body = utf8.decode(response.bodyBytes);
     if (response.statusCode == 401) {
       throw const CustomException(message: AuthMessages.expiredSession);
     }
     if (response.statusCode >= 300) {
       throw CustomException(
-        message: _detail(body) ?? 'No se pudo guardar. Intenta de nuevo',
+        message: _detail(utf8.decode(response.bodyBytes)) ?? failure,
         status: response.statusCode,
       );
     }
-    return body;
+    return response;
   }
 
   /// La API explica sus errores en «detail» cuando es un texto para el usuario.
