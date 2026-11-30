@@ -82,6 +82,9 @@ void main() {
         if (request.url.path == ApiRoutes.me) {
           return jsonResponse({'user': mobileSession()['user']});
         }
+        if (request.url.path == ApiRoutes.reports) {
+          return jsonResponse({'items': [], 'pages': 1});
+        }
         expect(request.url.path, ApiRoutes.myDay);
         dayRequests++;
         return jsonResponse(todayVisits());
@@ -94,7 +97,7 @@ void main() {
     expect(find.byType(BottomNavigationBar), findsOneWidget);
     await tester.tap(find.text('Reportes'));
     await tester.pumpAndSettle();
-    expect(find.text('Trabajando en ella :)'), findsOneWidget);
+    expect(find.text('Aún no has hecho reportes hoy.'), findsOneWidget);
     await tester.tap(find.text('Perfil'));
     await tester.pumpAndSettle();
     expect(find.text('J'), findsOneWidget);
