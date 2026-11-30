@@ -132,6 +132,9 @@ void main() {
       expect(find.byType(PaymentScreen), findsNothing);
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(find.text('Registrar pago'), findsNothing);
+      // Completado y con el pago declarado: sale de Mi día.
+      expect(find.text('Cliente de prueba 0'), findsNothing);
+      expect(find.text('Ya terminaste tus servicios de hoy.'), findsOneWidget);
     },
   );
 

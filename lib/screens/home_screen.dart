@@ -134,12 +134,20 @@ class _HomeScreenState extends State<HomeScreen> {
         TextButton(onPressed: _reload, child: const Text('Reintentar')),
       ];
     }
-    // Sin servicios.
-    final visits = snapshot.data!.visits;
+    // Sin servicios. Los completados ya viven en Reportes y salen de aquí;
+    // se queda el que aún espera que se diga si el cliente pagó.
+    final all = snapshot.data!.visits;
+    final visits = all
+        .where(
+          (v) => v.status != 'completado' || v.paymentStatus == 'pendiente',
+        )
+        .toList();
     if (visits.isEmpty) {
-      return const [
+      return [
         Text(
-          'No tienes servicios agendados hoy.',
+          all.isEmpty
+              ? 'No tienes servicios agendados hoy.'
+              : 'Ya terminaste tus servicios de hoy.',
           style: AppTheme.body,
           textAlign: TextAlign.center,
         ),
@@ -149,8 +157,8 @@ class _HomeScreenState extends State<HomeScreen> {
     return [
       Text(
         visits.length == 1
-            ? '1 servicio agendado'
-            : '${visits.length} servicios agendados',
+            ? '1 servicio pendiente'
+            : '${visits.length} servicios pendientes',
         style: AppTheme.body,
       ),
       const SizedBox(height: 12),
